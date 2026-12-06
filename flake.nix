@@ -42,6 +42,7 @@
           ];
 
           buildInputs = [
+            final.aws-lc
             final.openssl
             final.libgit2
             final.libssh2
