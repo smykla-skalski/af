@@ -43,6 +43,7 @@
 
           buildInputs = [
             final.openssl
+            final.aws-lc
             final.libgit2
             final.libssh2
             final.libiconv
