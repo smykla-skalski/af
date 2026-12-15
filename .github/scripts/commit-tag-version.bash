@@ -8,10 +8,17 @@ common::check_env GITHUB_REPOSITORY
 common::check_env GITHUB_REF_NAME
 common::check_env NEW_TAG
 
+# gh reads each file's contents from a temp file ("@path"), because Linux limits
+# one argument to 128 KiB and a base64-encoded Cargo.lock is larger than that.
+contents_dir=$(mktemp -d)
+trap 'rm -rf "$contents_dir"' EXIT
+
 files=()
 while IFS= read -r f; do
+  contents_file="$contents_dir/${#files[@]}"
+  base64 -w0 "$f" > "$contents_file"
   files+=(--field "files[][path]=$f")
-  files+=(--field "files[][contents]=$(base64 -w0 "$f")")
+  files+=(--field "files[][contents]=@$contents_file")
 done < <(git status --porcelain | awk '{print $2}' | xargs --no-run-if-empty -I{} find {} -type f 2>/dev/null)
 
 # Commit changes
