@@ -324,14 +324,14 @@ mod tests {
 
     #[test]
     fn moves_embedded_credentials_to_a_header() {
+        // "dXNlcjpwQHNz" is base64 of "user:p@ss", decoded from the URL.
         assert_eq!(
             split_credentials("https://user:p%40ss@github.com/org/repo.git").unwrap(),
             (
                 "https://github.com/org/repo.git".to_string(),
-                Some(basic_authorization("user", "p@ss"))
+                Some("Basic dXNlcjpwQHNz".to_string())
             )
         );
-        assert_eq!(basic_authorization("user", "p@ss"), "Basic dXNlcjpwQHNz");
     }
 
     #[test]
