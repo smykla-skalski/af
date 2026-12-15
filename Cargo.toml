@@ -3,7 +3,7 @@ resolver = "3"
 members = ["af-alfred-workflow", "xtasks/*"]
 
 [workspace.package]
-version = "0.11.180"
+version = "0.11.181"
 edition = "2024"
 repository = "https://github.com/smykla-skalski/af"
 license = "MIT"
@@ -45,7 +45,7 @@ url = "2.5.8"
 
 [package]
 name = "af"
-version = "0.11.180"
+version = "0.11.181"
 edition = "2024"
 repository = "https://github.com/smykla-skalski/af"
 license = "MIT"

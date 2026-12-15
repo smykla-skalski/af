@@ -47,7 +47,7 @@ dependencies = [
 
 [[package]]
 name = "af"
-version = "0.11.180"
+version = "0.11.181"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -84,7 +84,7 @@ dependencies = [
 
 [[package]]
 name = "af-alfred-workflow"
-version = "0.11.180"
+version = "0.11.181"
 dependencies = [
  "powerpack",
 ]
@@ -1239,7 +1239,7 @@ dependencies = [
 
 [[package]]
 name = "genman"
-version = "0.11.180"
+version = "0.11.181"
 dependencies = [
  "af",
  "anyhow",
@@ -1249,7 +1249,7 @@ dependencies = [
 
 [[package]]
 name = "genmd"
-version = "0.11.180"
+version = "0.11.181"
 dependencies = [
  "af",
  "anyhow",
