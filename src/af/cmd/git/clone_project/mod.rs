@@ -1,15 +1,12 @@
 use crate::consts::*;
 use crate::repo::Repo;
-use crate::{ides, utils};
+use crate::{git_transport, ides, utils};
 use anyhow::{Context, Result, anyhow};
 use clap::{Args, ValueHint, value_parser};
 use clio::ClioPath;
 use console::style;
 use dialoguer::{Confirm, FuzzySelect, Input, theme::ColorfulTheme};
-use git2::{
-    Config, Cred, CredentialType, FetchOptions, RemoteCallbacks, Repository, StatusOptions,
-    build::RepoBuilder,
-};
+use git2::{FetchOptions, RemoteCallbacks, Repository, StatusOptions, build::RepoBuilder};
 use indicatif::{MultiProgress, ProgressBar, ProgressStyle};
 use log::{debug, info, trace};
 use std::path::Path;
@@ -237,7 +234,6 @@ async fn clone_repository(
     let url = url.to_string();
     let directory_path = directory.to_path_buf();
     let pb_clone = pb.clone();
-    let username = repo.username.clone();
 
     info!(
         "Cloning {} into {}",
@@ -246,21 +242,10 @@ async fn clone_repository(
     );
 
     let cloned_repo = task::spawn_blocking(move || {
+        // SSH and HTTPS run in-process; the transports authenticate on their own.
+        git_transport::register()?;
+
         let mut callbacks = RemoteCallbacks::new();
-        let git_config = Config::open_default()?;
-
-        callbacks.credentials(move |remote_url, username_from_url, allowed| {
-            match select_credential_strategy(remote_url, username_from_url, allowed, &username) {
-                Ok(CredentialStrategy::Username(name)) => Cred::username(&name),
-                Ok(CredentialStrategy::SshAgent(name)) => Cred::ssh_key_from_agent(&name),
-                Ok(CredentialStrategy::CredentialHelper(helper_username)) => {
-                    Cred::credential_helper(&git_config, remote_url, helper_username.as_deref())
-                }
-                Ok(CredentialStrategy::Default) => Cred::default(),
-                Err(err) => Err(err),
-            }
-        });
-
         callbacks.transfer_progress(move |progress| {
             if pb_clone.length().is_none() {
                 pb_clone.set_length(progress.total_objects() as u64);
@@ -313,14 +298,6 @@ enum ReplacementAction {
     CloneDirectly,
     Prompt(PromptKind),
     RemoveWithoutPrompt,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-enum CredentialStrategy {
-    Username(String),
-    SshAgent(String),
-    CredentialHelper(Option<String>),
-    Default,
 }
 
 fn inspect_target_directory(directory: &Path) -> Result<TargetDirectoryState> {
@@ -403,39 +380,6 @@ fn confirm_replace(prompt_kind: PromptKind, directory: &ClioPath) -> Result<()> 
     Ok(())
 }
 
-fn select_credential_strategy(
-    remote_url: &str,
-    username_from_url: Option<&str>,
-    allowed: CredentialType,
-    fallback_username: &str,
-) -> std::result::Result<CredentialStrategy, git2::Error> {
-    if remote_url.starts_with("http://") || remote_url.starts_with("https://") {
-        if allowed.contains(CredentialType::USER_PASS_PLAINTEXT) {
-            return Ok(CredentialStrategy::CredentialHelper(
-                username_from_url.map(std::string::ToString::to_string),
-            ));
-        }
-
-        if allowed.contains(CredentialType::DEFAULT) {
-            return Ok(CredentialStrategy::Default);
-        }
-    } else {
-        let username = username_from_url.unwrap_or(fallback_username).to_string();
-
-        if allowed.contains(CredentialType::USERNAME) {
-            return Ok(CredentialStrategy::Username(username));
-        }
-
-        if allowed.contains(CredentialType::SSH_KEY) {
-            return Ok(CredentialStrategy::SshAgent(username));
-        }
-    }
-
-    Err(git2::Error::from_str(
-        "no supported authentication methods available",
-    ))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -482,59 +426,5 @@ mod tests {
     fn non_git_directory_is_removed_with_force() {
         let action = replacement_action(TargetDirectoryState::NonGitDirectory, true);
         assert_eq!(action, ReplacementAction::RemoveWithoutPrompt);
-    }
-
-    #[test]
-    fn https_uses_credential_helper_when_plaintext_auth_is_allowed() {
-        let strategy = select_credential_strategy(
-            "https://github.com/org/repo",
-            Some("oauth2"),
-            CredentialType::USER_PASS_PLAINTEXT,
-            "git",
-        )
-        .unwrap();
-        assert_eq!(
-            strategy,
-            CredentialStrategy::CredentialHelper(Some("oauth2".to_string()))
-        );
-    }
-
-    #[test]
-    fn ssh_uses_username_probe_before_agent_auth() {
-        let strategy = select_credential_strategy(
-            "git@github.com:org/repo.git",
-            None,
-            CredentialType::USERNAME,
-            "git",
-        )
-        .unwrap();
-        assert_eq!(strategy, CredentialStrategy::Username("git".to_string()));
-    }
-
-    #[test]
-    fn ssh_uses_agent_when_ssh_key_auth_is_allowed() {
-        let strategy = select_credential_strategy(
-            "git@github.com:org/repo.git",
-            Some("git"),
-            CredentialType::SSH_KEY,
-            "fallback",
-        )
-        .unwrap();
-        assert_eq!(strategy, CredentialStrategy::SshAgent("git".to_string()));
-    }
-
-    #[test]
-    fn unsupported_auth_strategy_returns_error() {
-        let err = select_credential_strategy(
-            "https://github.com/org/repo",
-            None,
-            CredentialType::empty(),
-            "git",
-        )
-        .unwrap_err();
-        assert!(
-            err.message()
-                .contains("no supported authentication methods available")
-        );
     }
 }

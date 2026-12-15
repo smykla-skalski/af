@@ -11,6 +11,8 @@ license = "MIT"
 [workspace.dependencies]
 af = { path = "" }
 anyhow = "1.0.102"
+base64 = "0.22.1"
+bytes = "1.12.2"
 clap = { version = "4.6.0", features = ["derive", "env", "string", "wrap_help"] }
 clap-verbosity-flag = "3.0.4"
 clap_complete_command = "0.6.1"
@@ -19,18 +21,26 @@ clio = { version = "0.3.5", features = ["clap-parse"] }
 console = "0.16.3"
 dialoguer = { version = "0.12.0", features = ["fuzzy-select"] }
 fern = { version = "0.7.1", features = ["colored"] }
-git2 = { version = "0.21.0", features = ["ssh", "https"] }
+# libgit2 is built from source without its libssh2/OpenSSL backends; SSH and HTTPS go
+# through the pure-Rust transports in src/af/git_transport instead.
+git2 = { version = "0.21.0", default-features = false, features = ["cred", "vendored-libgit2"] }
 glob = "0.3.3"
 humantime = "2.3.0"
 indicatif = "0.18.4"
 indicatif-log-bridge = "0.2.3"
 log = "0.4.29"
 octocrab = "0.54.0"
+percent-encoding = "2.3.2"
 phf = { version = "0.14.0", features = ["macros"] }
 rayon = "1.11.0"
 regex = "1.12.3"
+ring = "0.17.14"
+russh = "0.66.1"
+rustls = { version = "0.23.48", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
+ssh2-config = "0.10.0"
 thiserror = "2.0.18"
-tokio = { version = "1.50.0", features = ["rt", "rt-multi-thread", "macros", "process"] }
+tokio = { version = "1.50.0", features = ["rt", "rt-multi-thread", "macros", "process", "time"] }
+ureq = { version = "3.6.0", default-features = false, features = ["rustls-no-provider", "platform-verifier"] }
 url = "2.5.8"
 
 [package]
@@ -42,6 +52,8 @@ license = "MIT"
 
 [dependencies]
 anyhow.workspace = true
+base64.workspace = true
+bytes.workspace = true
 clap.workspace = true
 clap-verbosity-flag.workspace = true
 clap_complete_command.workspace = true
@@ -57,11 +69,17 @@ indicatif.workspace = true
 indicatif-log-bridge.workspace = true
 log.workspace = true
 octocrab.workspace = true
+percent-encoding.workspace = true
 phf.workspace = true
 rayon.workspace = true
 regex.workspace = true
+ring.workspace = true
+russh.workspace = true
+rustls.workspace = true
+ssh2-config.workspace = true
 thiserror.workspace = true
 tokio.workspace = true
+ureq.workspace = true
 url.workspace = true
 
 [lib]

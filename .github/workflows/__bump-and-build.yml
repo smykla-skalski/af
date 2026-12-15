@@ -123,32 +123,28 @@ jobs:
                 "runner": "macos-15",
                 "target": "aarch64-apple-darwin",
                 "archive_os": "darwin",
-                "archive_arch": "arm64",
-                "openssl_dir": "/opt/homebrew/opt/openssl"
+                "archive_arch": "arm64"
               },
               {
                 "name": "macos-amd64",
                 "runner": "macos-15-intel",
                 "target": "x86_64-apple-darwin",
                 "archive_os": "darwin",
-                "archive_arch": "amd64",
-                "openssl_dir": "/usr/local/opt/openssl"
+                "archive_arch": "amd64"
               },
               {
                 "name": "linux-amd64",
                 "runner": "ubuntu-24.04",
                 "target": "x86_64-unknown-linux-gnu",
                 "archive_os": "linux",
-                "archive_arch": "amd64",
-                "openssl_dir": ""
+                "archive_arch": "amd64"
               },
               {
                 "name": "linux-arm64",
                 "runner": "ubuntu-24.04-arm",
                 "target": "aarch64-unknown-linux-gnu",
                 "archive_os": "linux",
-                "archive_arch": "arm64",
-                "openssl_dir": ""
+                "archive_arch": "arm64"
               }
             ]
           }
@@ -202,15 +198,30 @@ jobs:
 
     - name: "Build release binary"
       run: |
-        if [ -n "${{ matrix.openssl_dir }}" ]; then
-          export OPENSSL_DIR="${{ matrix.openssl_dir }}"
-        fi
-
         cargo build \
           --target ${{ matrix.target }} \
           --verbose \
           --locked \
           --release
+
+    # The binary ships without dependencies: it must link only libraries every system has.
+    - name: "Check linked libraries"
+      env:
+        ARCHIVE_OS: ${{ matrix.archive_os }}
+        BINARY: target/${{ matrix.target }}/release/${{ github.event.repository.name }}
+      run: |
+        if [ "$ARCHIVE_OS" = "darwin" ]; then
+          libraries="$(otool -L "$BINARY" | tail -n +2)"
+        else
+          libraries="$(ldd "$BINARY")"
+        fi
+
+        echo "$libraries"
+
+        if echo "$libraries" | grep -Ei 'libssl|libcrypto|libssh2|libgit2|/opt/homebrew|/usr/local'; then
+          echo "::error::$BINARY links a library that is not part of the OS"
+          exit 1
+        fi
 
     - name: "Package release archive"
       id: package
