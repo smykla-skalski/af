@@ -57,10 +57,11 @@ nix develop                  # Enter dev shell
 - `src/af/lib.rs` - Main CLI definition using Clap's derive API. Defines `Cli` (multicall enum) and `Applet` (subcommands)
 - `src/bin/af.rs` - Binary entry point with async runtime (Tokio) and logging setup
 - `src/af/cmd/` - Command implementations organized by feature
+- `src/af/git_transport/` - In-process SSH (russh) and HTTP(S) (ureq + rustls) transports registered with libgit2. libgit2 is vendored and built without libssh2/OpenSSL, so the binary links only OS libraries; the SSH transport follows `~/.ssh/config` (`IdentityAgent`, `IdentityFile`, `IdentitiesOnly`, ...) and `known_hosts`
 
 ### Command Modules
 
-- **git/clone_project** - Clone repositories with automatic IDE detection, SSH URL conversion, and remote renaming. Uses `git2` for Git operations and `octocrab` for GitHub API
+- **git/clone_project** - Clone repositories with automatic IDE detection, SSH URL conversion, and remote renaming. Uses `git2` (with the transports from `git_transport`) for Git operations and `octocrab` for GitHub API
 - **shortcuts/abbreviations** - Shell command abbreviations (`gcmff`, `gp`, `gd`) that output git commands to stdout for shell evaluation
 - **browser** - macOS browser management (find installed browsers, open URLs)
 - **dot** - Dotfiles helper, opens dotfiles directory in appropriate IDE

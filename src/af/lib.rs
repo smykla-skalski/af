@@ -1,5 +1,6 @@
 pub mod cmd;
 pub mod consts;
+mod git_transport;
 pub mod ides;
 pub mod repo;
 pub mod utils;

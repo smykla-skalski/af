@@ -1,4 +1,3 @@
-use crate::consts::*;
 use crate::ides;
 use crate::utils;
 use anyhow::anyhow;
@@ -7,7 +6,6 @@ use std::collections::BTreeMap;
 
 #[derive(Debug)]
 pub struct Repo {
-    pub username: String,
     pub host: String,
     pub org: String,
     pub name: String,
@@ -19,7 +17,6 @@ impl Repo {
             .map_err(|_| anyhow!("Invalid repository URL: {}", url))?;
 
         Ok(Self {
-            username: GIT.to_string(),
             host: repo.host,
             org: repo.org,
             name: repo.name,

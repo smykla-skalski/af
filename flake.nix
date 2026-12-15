@@ -41,11 +41,9 @@
             final.installShellFiles
           ];
 
+          # libgit2 is compiled from the vendored source, without libssh2 or OpenSSL.
           buildInputs = [
-            final.openssl
             final.aws-lc
-            final.libgit2
-            final.libssh2
             final.libiconv
           ];
 
@@ -80,9 +78,6 @@
         devShells.default = pkgs.mkShell {
           buildInputs = [
             pkgs.pkg-config
-            pkgs.openssl
-            pkgs.libgit2
-            pkgs.libssh2
             pkgs.libiconv
           ];
         };
