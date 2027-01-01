@@ -35,7 +35,7 @@ phf = { version = "0.14.0", features = ["macros"] }
 rayon = "1.11.0"
 regex = "1.12.3"
 ring = "0.17.14"
-russh = "0.66.1"
+russh = "0.67.0"
 rustls = { version = "0.23.48", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
 ssh2-config = "0.10.0"
 thiserror = "2.0.18"
