@@ -1,5 +1,5 @@
 [tools]
-pandoc = "3.13"
+pandoc = "3.15"
 
 # Build
 
